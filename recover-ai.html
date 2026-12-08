@@ -1,0 +1,37 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1020"><title>RECOVER AI — Démo</title><style>
+:root{--bg:#0b1020;--panel:#131c31;--panel2:#1a2741;--text:#f4f7ff;--muted:#a9b5ca;--accent:#65e0c2;--line:#2b3a57;--danger:#ff8c8c}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#0b1020,#101a2d);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:24px 18px 16px;max-width:760px;margin:auto}main{max-width:760px;margin:auto;padding:0 16px 40px}
+.eyebrow{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+h1{font-size:30px;line-height:1.05;margin:8px 0}p{color:var(--muted);margin:8px 0 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:var(--panel2);padding:13px;border-radius:14px}.stat b{display:block;font-size:23px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;background:#0d1629;color:var(--text);font:inherit}
+textarea{min-height:84px;resize:vertical}button{border:0;border-radius:12px;padding:12px 15px;background:var(--accent);color:#07141a;font-weight:800;font-size:15px;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.muted{color:var(--muted);font-size:13px}
+.item{border-top:1px solid var(--line);padding:12px 0}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;color:var(--accent);font-size:12px}
+.notice{font-size:12px;color:var(--muted);padding:10px 0}.empty{color:var(--muted);text-align:center;padding:18px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}nav a{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:7px 10px;font-size:12px}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}h1{font-size:27px}}
+</style>
+<header><div class="eyebrow">RECOVER AI · Prototype local</div><h1>Reprenez le contrôle<br>de vos factures.</h1><p>Suivez les paiements en retard et préparez des relances professionnelles.</p><nav><a href="#dashboard">Tableau de bord</a><a href="#add">Ajouter une facture</a><a href="#list">Factures</a></nav></header>
+<main><section id="dashboard" class="grid"><div class="stat"><span class="muted">À encaisser</span><b id="total">0 €</b></div><div class="stat"><span class="muted">Factures en retard</span><b id="late">0</b></div></section>
+<section id="add" class="card"><h2>Ajouter une facture</h2><label>Client / entreprise</label><input id="client" placeholder="Ex. Atelier Martin"><label>Référence facture</label><input id="ref" placeholder="FA-2026-001"><div class="grid"><div><label>Montant (€)</label><input id="amount" type="number" min="0" placeholder="450"></div><div><label>Échéance</label><input id="due" type="date"></div></div><label>Email du client (facultatif)</label><input id="email" type="email" placeholder="client@exemple.fr"><div class="actions"><button onclick="addInvoice()">Enregistrer la facture</button></div><div class="notice">Démo : les données restent dans ce navigateur sur cet appareil. N'ajoutez aucune donnée personnelle ou facture réelle confidentielle.</div></section>
+<section id="list" class="card"><div class="row"><h2>Suivi des factures</h2><button class="secondary" onclick="exportCSV()">Exporter CSV</button></div><div id="items"></div></section>
+<section class="card"><h2>Relance assistée</h2><p>Choisissez une facture pour générer un brouillon à vérifier avant tout envoi.</p><label>Facture</label><select id="choose"></select><div class="actions"><button onclick="draft()">Préparer une relance</button></div><textarea id="message" placeholder="Votre brouillon apparaîtra ici…"></textarea><div class="actions"><button class="secondary" onclick="copyDraft()">Copier le texte</button></div><p class="notice">Aucun email n'est envoyé automatiquement. Vérifiez le montant, l'échéance et les obligations légales avant de contacter un client.</p></section>
+</main><script>
+let invoices=JSON.parse(localStorage.getItem('recover_demo')||'[]');
+const €=n=>Number(n||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+function save(){localStorage.setItem('recover_demo',JSON.stringify(invoices));render()}
+function addInvoice(){let c=client.value.trim(),r=ref.value.trim(),a=Number(amount.value),d=due.value;if(!c||!r||!a||!d){alert('Renseignez le client, la référence, le montant et l’échéance.');return}invoices.unshift({id:Date.now(),c,r,a,d,email:email.value,status:'À payer'});client.value=ref.value=amount.value=due.value=email.value='';save()}
+function overdue(x){return new Date(x.d+'T23:59:59')<new Date()&&x.status!=='Payée'}
+function render(){total.textContent=€(invoices.filter(x=>x.status!=='Payée').reduce((s,x)=>s+x.a,0));late.textContent=invoices.filter(overdue).length;items.innerHTML=invoices.length?invoices.map(x=>`<div class="item"><div class="row"><b>${esc(x.c)} · ${esc(x.r)}</b><span class="pill">${overdue(x)?'En retard':x.status}</span></div><div class="muted">${€(x.a)} · échéance ${x.d}</div><div class="actions"><button class="secondary" onclick="markPaid(${x.id})">Marquer payée</button><button class="secondary" onclick="selectInvoice(${x.id})">Relancer</button></div></div>`).join(''):'<div class="empty">Aucune facture. Ajoutez votre première facture de démonstration.</div>';choose.innerHTML=invoices.map(x=>`<option value="${x.id}">${esc(x.c)} — ${esc(x.r)}</option>`).join('')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function markPaid(id){let x=invoices.find(x=>x.id===id);x.status='Payée';save()}
+function selectInvoice(id){choose.value=id;draft();document.querySelector('#message').scrollIntoView({behavior:'smooth'})}
+function draft(){let x=invoices.find(x=>x.id==choose.value);if(!x)return;message.value=`Objet : Rappel concernant la facture ${x.r}\n\nBonjour ${x.c},\n\nSauf erreur de notre part, la facture ${x.r} d’un montant de ${€(x.a)}, arrivée à échéance le ${x.d}, semble toujours en attente de règlement.\n\nPourriez-vous nous confirmer sa bonne réception et nous indiquer la date prévue de paiement ?\n\nSi le règlement a déjà été effectué, merci de ne pas tenir compte de ce message.\n\nBien cordialement,`}
+function copyDraft(){navigator.clipboard?.writeText(message.value).then(()=>alert('Brouillon copié.'))}
+function exportCSV(){let rows=[['Client','Référence','Montant EUR','Échéance','Statut'],...invoices.map(x=>[x.c,x.r,x.a,x.d,x.status])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='recover-ai-factures.csv';a.click()}
+render();
+</script></html>
